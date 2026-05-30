@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>水墨画培训班管理系统</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:"Songti SC","SimSun","STSong",serif;background:#f5f0e8;color:#2c2c2c;min-height:100vh}
+.header{background:linear-gradient(135deg,#3a3a3a 0%,#1a1a1a 100%);color:#e8e0d0;padding:24px 32px;display:flex;align-items:center;gap:16px}
+.header h1{font-size:26px;font-weight:400;letter-spacing:6px}
+.header .ink-dot{width:12px;height:12px;background:#c0392b;border-radius:50%;display:inline-block;margin-left:4px}
+.tabs{display:flex;background:#2c2c2c;padding:0 32px;gap:0}
+.tab{padding:12px 28px;color:#b0a898;cursor:pointer;font-size:15px;letter-spacing:2px;border-bottom:3px solid transparent;transition:all .2s}
+.tab:hover{color:#e8e0d0}
+.tab.active{color:#e8e0d0;border-bottom-color:#c0392b}
+.container{max-width:1100px;margin:28px auto;padding:0 24px}
+.panel{display:none}
+.panel.active{display:block}
+.card{background:#faf6ee;border:1px solid #d4cbb8;border-radius:8px;padding:24px;margin-bottom:20px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.card h2{font-size:18px;font-weight:400;letter-spacing:3px;margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid #d4cbb8}
+.form-row{display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap;align-items:flex-end}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:13px;color:#8a7e6b}
+.field input,.field select,.field textarea{padding:8px 12px;border:1px solid #d4cbb8;border-radius:4px;background:#fff;font-family:inherit;font-size:14px;min-width:140px}
+.field textarea{min-width:280px;min-height:60px;resize:vertical}
+.btn{padding:8px 20px;border:1px solid #8a7e6b;border-radius:4px;background:#3a3a3a;color:#e8e0d0;cursor:pointer;font-family:inherit;font-size:14px;letter-spacing:1px;transition:all .2s}
+.btn:hover{background:#555}
+.btn-sm{padding:5px 12px;font-size:13px}
+.btn-review{background:#6b3a2a;border-color:#6b3a2a}
+.btn-review:hover{background:#8b4a3a}
+.btn-stats{background:#2a5a3a;border-color:#2a5a3a}
+.btn-stats:hover{background:#3a7a4a}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{background:#3a3a3a;color:#e8e0d0;font-weight:400;letter-spacing:1px;padding:10px 12px;text-align:left}
+td{padding:10px 12px;border-bottom:1px solid #e8e0d0}
+tr:hover td{background:#f0ead8}
+.badge{display:inline-block;padding:2px 10px;border-radius:12px;font-size:12px;letter-spacing:1px}
+.badge-m{background:#e8ddd0;color:#5a4a3a}
+.badge-b{background:#d4e8d0;color:#3a5a2a}
+.badge-d{background:#d0d8e8;color:#2a3a5a}
+.badge-c{background:#e8d8d0;color:#6b3a2a}
+.rating-a{color:#c0392b;font-weight:bold}
+.rating-b{color:#e67e22;font-weight:bold}
+.rating-c{color:#2c3e50;font-weight:bold}
+.rating-d{color:#7f8c8d}
+.stat-box{display:inline-flex;flex-direction:column;align-items:center;padding:16px 24px;background:#3a3a3a;color:#e8e0d0;border-radius:8px;min-width:100px}
+.stat-box .val{font-size:28px;letter-spacing:2px}
+.stat-box .val.small{font-size:14px;letter-spacing:1px;line-height:1.4}
+.stat-box .lbl{font-size:12px;color:#b0a898;margin-top:4px;letter-spacing:1px}
+.stats-row{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.modal-overlay{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:100;align-items:center;justify-content:center}
+.modal-overlay.show{display:flex}
+.modal{background:#faf6ee;border:1px solid #d4cbb8;border-radius:8px;padding:28px;width:520px;max-width:90vw;max-height:85vh;overflow-y:auto}
+.modal h3{font-size:18px;font-weight:400;letter-spacing:3px;margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid #d4cbb8}
+.empty{color:#8a7e6b;font-style:italic;padding:20px 0;letter-spacing:1px}
+.back-link{color:#8a7e6b;cursor:pointer;font-size:14px;margin-bottom:12px;display:inline-block}
+.back-link:hover{color:#3a3a3a}
+.detail-header{display:flex;align-items:center;gap:16px;margin-bottom:20px}
+.detail-header .name{font-size:22px;letter-spacing:3px}
+.detail-header .stage-badge{padding:4px 14px;border-radius:14px;font-size:13px}
+</style>
+</head>
+<body>
+<div class="header">
+<h1>水墨画培训班<span class="ink-dot"></span></h1>
+</div>
+<div class="tabs">
+<div class="tab active" data-tab="students">学员档案</div>
+<div class="tab" data-tab="copies">临摹作业</div>
+<div class="tab" data-tab="originals">创作作品</div>
+<div class="tab" data-tab="reviews">老师点评</div>
+</div>
+
+<div class="container">
+<div class="panel active" id="panel-students">
+<div class="card">
+<h2>新增学员</h2>
+<div class="form-row">
+<div class="field"><label>昵称</label><input id="s-nick" placeholder="学员昵称"></div>
+<div class="field"><label>学习阶段</label><select id="s-stage"><option>临摹</option><option>半创作</option><option>独立创作</option></select></div>
+<div class="field"><label>加入日期</label><input id="s-date" type="date"></div>
+<button class="btn" onclick="addStudent()">添加</button>
+</div>
+</div>
+<div class="card">
+<h2>学员列表</h2>
+<div id="student-list"></div>
+</div>
+</div>
+
+<div class="panel" id="panel-copies">
+<div class="card">
+<h2>记录临摹作业</h2>
+<div class="form-row">
+<div class="field"><label>学员</label><select id="c-student"></select></div>
+<div class="field"><label>范本名称</label><input id="c-ref" placeholder="如：溪山行旅图"></div>
+<div class="field"><label>临摹日期</label><input id="c-date" type="date"></div>
+<div class="field"><label>自评</label><select id="c-rating"><option>优</option><option>良</option><option>中</option><option>差</option></select></div>
+<button class="btn" onclick="addCopy()">提交</button>
+</div>
+</div>
+<div class="card">
+<h2>临摹作业列表</h2>
+<div id="copy-list"></div>
+</div>
+</div>
+
+<div class="panel" id="panel-originals">
+<div class="card">
+<h2>记录创作作品</h2>
+<div class="form-row">
+<div class="field"><label>学员</label><select id="o-student"></select></div>
+<div class="field"><label>题材</label><select id="o-subject"><option>山水</option><option>花鸟</option><option>人物</option><option>抽象</option></select></div>
+<div class="field"><label>完成日期</label><input id="o-date" type="date"></div>
+<div class="field"><label>图片URL(可选)</label><input id="o-img" placeholder="https://..."></div>
+<button class="btn" onclick="addOriginal()">提交</button>
+</div>
+</div>
+<div class="card">
+<h2>创作作品列表</h2>
+<div id="original-list"></div>
+</div>
+</div>
+
+<div class="panel" id="panel-reviews">
+<div class="card">
+<h2>添加老师点评</h2>
+<div class="form-row">
+<div class="field"><label>点评对象</label><select id="r-target-type"><option value="copy">临摹作业</option><option value="original">创作作品</option></select></div>
+<div class="field"><label>对象编号</label><input id="r-target-id" type="number" placeholder="ID"></div>
+<div class="field"><label>老师姓名</label><input id="r-teacher" placeholder="老师姓名"></div>
+<div class="field"><label>综合评级</label><select id="r-rating"><option>A</option><option>B</option><option>C</option><option>D</option></select></div>
+</div>
+<div class="form-row">
+<div class="field" style="flex:1"><label>点评内容</label><textarea id="r-comment" placeholder="老师评语..."></textarea></div>
+<button class="btn btn-review" onclick="addReview()">提交点评</button>
+</div>
+</div>
+<div class="card">
+<h2>点评记录</h2>
+<div id="review-list"></div>
+</div>
+</div>
+</div>
+
+<div class="modal-overlay" id="modal-stats" onclick="if(event.target===this)closeModal()">
+<div class="modal" id="modal-content"></div>
+</div>
+
+<script>
+var API='/api';
+
+function today(){return new Date().toISOString().slice(0,10)}
+document.getElementById('s-date').value=today();
+document.getElementById('c-date').value=today();
+document.getElementById('o-date').value=today();
+
+document.querySelectorAll('.tab').forEach(function(t){
+t.addEventListener('click',function(){
+document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('active')});
+document.querySelectorAll('.panel').forEach(function(x){x.classList.remove('active')});
+t.classList.add('active');
+document.getElementById('panel-'+t.dataset.tab).classList.add('active');
+if(t.dataset.tab==='students')loadStudents();
+if(t.dataset.tab==='copies')loadCopies();
+if(t.dataset.tab==='originals')loadOriginals();
+if(t.dataset.tab==='reviews')loadReviews();
+});
+});
+
+function sel(id){return document.getElementById(id)}
+function json(method,url,body){
+var opt={method:method,headers:{'Content-Type':'application/json'}};
+if(body)opt.body=JSON.stringify(body);
+return fetch(API+url,opt).then(function(r){return r.json()});
+}
+
+function badgeClass(stage){
+if(stage==='临摹')return 'badge-m';
+if(stage==='半创作')return 'badge-b';
+if(stage==='独立创作')return 'badge-d';
+return '';
+}
+
+function ratingClass(r){
+return 'rating-'+r.toLowerCase();
+}
+
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+function loadStudentOptions(){
+json('GET','/students').then(function(list){
+var html='<option value="">--选择学员--</option>';
+list.forEach(function(s){html+='<option value="'+s.id+'">'+esc(s.nickname)+'</option>'});
+sel('c-student').innerHTML=html;
+sel('o-student').innerHTML=html;
+});
+}
+
+function addStudent(){
+var nick=sel('s-nick').value.trim();
+var stage=sel('s-stage').value;
+var date=sel('s-date').value;
+if(!nick)return alert('请输入昵称');
+json('POST','/students',{nickname:nick,stage:stage,join_date:date}).then(function(){
+sel('s-nick').value='';
+loadStudents();
+loadStudentOptions();
+});
+}
+
+function loadStudents(){
+json('GET','/students').then(function(list){
+if(!list.length){sel('student-list').innerHTML='<div class="empty">暂无学员</div>';return;}
+var html='<table><tr><th>ID</th><th>昵称</th><th>学习阶段</th><th>加入日期</th><th>操作</th></tr>';
+list.forEach(function(s){
+html+='<tr><td>'+s.id+'</td><td>'+esc(s.nickname)+'</td>'
++'<td><span class="badge '+badgeClass(s.stage)+'">'+esc(s.stage)+'</span></td>'
++'<td>'+esc(s.join_date)+'</td>'
++'<td><button class="btn btn-sm btn-stats" onclick="showStats('+s.id+')">统计</button></td></tr>';
+});
+html+='</table>';
+sel('student-list').innerHTML=html;
+});
+}
+
+function showStats(sid){
+json('GET','/students/'+sid).then(function(stu){
+json('GET','/students/'+sid+'/stats').then(function(data){
+var html='<span class="back-link" onclick="closeModal()">← 返回</span>'
++'<div class="detail-header"><span class="name">'+esc(stu.nickname)+'</span>'
++'<span class="badge '+badgeClass(stu.stage)+'">'+esc(stu.stage)+'</span></div>'
++'<div class="stats-row">'
++'<div class="stat-box"><span class="val">'+data.copies.length+'</span><span class="lbl">临摹作业</span></div>'
++'<div class="stat-box"><span class="val">'+data.originals.length+'</span><span class="lbl">创作作品</span></div>'
++'<div class="stat-box"><span class="val">'+data.total_reviews+'</span><span class="lbl">被点评</span></div>'
++'<div class="stat-box"><span class="val '+(data.average_rating===null?'small':'')+'">'+(data.average_rating!==null?data.average_rating:'暂无老师评级')+'</span><span class="lbl">平均评级</span></div>'
++'</div>';
+
+var rc=data.rating_counts;
+if(Object.keys(rc).length){
+html+='<div style="margin-bottom:16px;font-size:14px;letter-spacing:1px">评级分布：';
+['A','B','C','D'].forEach(function(g){
+if(rc[g])html+='<span class="'+ratingClass(g)+'" style="margin-left:8px">'+g+'×'+rc[g]+'</span>';
+});
+html+='</div>';
+}
+
+if(data.copies.length){
+html+='<h3 style="font-size:16px;letter-spacing:2px;margin:16px 0 8px">临摹作业</h3>';
+html+='<table><tr><th>范本</th><th>日期</th><th>自评</th><th>老师</th><th>老师评级</th><th>点评</th></tr>';
+data.copies.forEach(function(c){
+html+='<tr><td>'+esc(c.reference_name)+'</td><td>'+esc(c.copy_date)+'</td><td>'+esc(c.self_rating)+'</td>'
++'<td>'+(c.review_teacher?esc(c.review_teacher):'--')+'</td>'
++'<td>'+(c.review_rating?'<span class="'+ratingClass(c.review_rating)+'">'+c.review_rating+'</span>':'--')+'</td>'
++'<td>'+(c.review_comment?esc(c.review_comment):'--')+'</td></tr>';
+});
+html+='</table>';
+}
+
+if(data.originals.length){
+html+='<h3 style="font-size:16px;letter-spacing:2px;margin:16px 0 8px">创作作品</h3>';
+html+='<table><tr><th>题材</th><th>日期</th><th>老师</th><th>老师评级</th><th>点评</th></tr>';
+data.originals.forEach(function(o){
+html+='<tr><td>'+esc(o.subject)+'</td><td>'+esc(o.completion_date)+'</td>'
++'<td>'+(o.review_teacher?esc(o.review_teacher):'--')+'</td>'
++'<td>'+(o.review_rating?'<span class="'+ratingClass(o.review_rating)+'">'+o.review_rating+'</span>':'--')+'</td>'
++'<td>'+(o.review_comment?esc(o.review_comment):'--')+'</td></tr>';
+});
+html+='</table>';
+}
+
+sel('modal-content').innerHTML=html;
+sel('modal-stats').classList.add('show');
+});
+});
+}
+
+function closeModal(){sel('modal-stats').classList.remove('show')}
+
+function addCopy(){
+var sid=sel('c-student').value;
+if(!sid)return alert('请选择学员');
+json('POST','/copies',{
+student_id:parseInt(sid),
+reference_name:sel('c-ref').value.trim(),
+copy_date:sel('c-date').value,
+self_rating:sel('c-rating').value
+}).then(function(r){
+if(r.id){sel('c-ref').value='';loadCopies();}
+else alert(r.error||'添加失败');
+});
+}
+
+function loadCopies(){
+json('GET','/copies').then(function(list){
+if(!list.length){sel('copy-list').innerHTML='<div class="empty">暂无临摹作业</div>';return;}
+var html='<table><tr><th>ID</th><th>学员</th><th>范本名称</th><th>临摹日期</th><th>自评</th><th>操作</th></tr>';
+list.forEach(function(c){
+html+='<tr><td>'+c.id+'</td><td>'+esc(c.nickname)+'</td><td>'+esc(c.reference_name)+'</td>'
++'<td>'+esc(c.copy_date)+'</td><td>'+esc(c.self_rating)+'</td>'
++'<td><button class="btn btn-sm btn-review" onclick="quickReview(\'copy\','+c.id+')">点评</button></td></tr>';
+});
+html+='</table>';
+sel('copy-list').innerHTML=html;
+});
+}
+
+function addOriginal(){
+var sid=sel('o-student').value;
+if(!sid)return alert('请选择学员');
+json('POST','/originals',{
+student_id:parseInt(sid),
+subject:sel('o-subject').value,
+completion_date:sel('o-date').value,
+image_url:sel('o-img').value.trim()
+}).then(function(r){
+if(r.id){sel('o-img').value='';loadOriginals();}
+else alert(r.error||'添加失败');
+});
+}
+
+function loadOriginals(){
+json('GET','/originals').then(function(list){
+if(!list.length){sel('original-list').innerHTML='<div class="empty">暂无创作作品</div>';return;}
+var html='<table><tr><th>ID</th><th>学员</th><th>题材</th><th>完成日期</th><th>图片</th><th>操作</th></tr>';
+list.forEach(function(o){
+html+='<tr><td>'+o.id+'</td><td>'+esc(o.nickname)+'</td><td>'+esc(o.subject)+'</td>'
++'<td>'+esc(o.completion_date)+'</td>'
++'<td>'+(o.image_url?'<a href="'+esc(o.image_url)+'" target="_blank">查看</a>':'--')+'</td>'
++'<td><button class="btn btn-sm btn-review" onclick="quickReview(\'original\','+o.id+')">点评</button></td></tr>';
+});
+html+='</table>';
+sel('original-list').innerHTML=html;
+});
+}
+
+function quickReview(type,id){
+sel('r-target-type').value=type;
+sel('r-target-id').value=id;
+document.querySelectorAll('.tab')[3].click();
+sel('r-teacher').focus();
+}
+
+function addReview(){
+var tt=sel('r-target-type').value;
+var ti=sel('r-target-id').value;
+var comment=sel('r-comment').value.trim();
+var rating=sel('r-rating').value;
+var teacher=sel('r-teacher').value.trim();
+if(!ti)return alert('请输入对象编号');
+if(!teacher)return alert('请输入老师姓名');
+if(!comment)return alert('请输入点评内容');
+json('POST','/reviews',{target_type:tt,target_id:parseInt(ti),teacher_name:teacher,comment:comment,rating:rating}).then(function(r){
+if(r.id){sel('r-comment').value='';sel('r-target-id').value='';sel('r-teacher').value='';loadReviews();}
+else alert(r.error||'添加失败');
+});
+}
+
+function loadReviews(){
+json('GET','/reviews').then(function(list){
+if(!list.length){sel('review-list').innerHTML='<div class="empty">暂无点评记录</div>';return;}
+var html='<table><tr><th>ID</th><th>老师</th><th>对象类型</th><th>对象ID</th><th>评级</th><th>点评内容</th><th>时间</th></tr>';
+list.forEach(function(r){
+html+='<tr><td>'+r.id+'</td><td>'+esc(r.teacher_name)+'</td><td>'+(r.target_type==='copy'?'临摹':'创作')+'</td>'
++'<td>'+r.target_id+'</td>'
++'<td><span class="'+ratingClass(r.rating)+'">'+r.rating+'</span></td>'
++'<td>'+esc(r.comment)+'</td><td>'+esc(r.created_at)+'</td></tr>';
+});
+html+='</table>';
+sel('review-list').innerHTML=html;
+});
+}
+
+loadStudents();
+loadStudentOptions();
+loadCopies();
+loadOriginals();
+loadReviews();
+</script>
+</body>
+</html>
